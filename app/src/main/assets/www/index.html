@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>梅花易数</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: radial-gradient(130% 130% at 50% 0%, #26262f 0%, #16161c 55%, #0d0d11 100%);
+    color: #1a1a1a;
+  }
+  #app { height: 100%; width: 100%; padding: 6px; }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(9, auto) 1fr;
+    gap: 2px;
+    height: 100%;
+    background: #2b2b34;
+    border: 1px solid #2b2b34;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 34px rgba(0,0,0,.5);
+  }
+  .cell {
+    background: #fbfaf7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3px 4px;
+    overflow: hidden;
+    font-size: clamp(11px, 2.6vmin, 18px);
+    border-radius: 4px;
+  }
+  .black {
+    background: linear-gradient(180deg, #33333c 0%, #1d1d24 100%);
+    color: #f4f4f2;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .gray {
+    background: linear-gradient(180deg, #eef0f3 0%, #dde1e8 100%);
+    font-weight: 600;
+    color: #2b2b33;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .title {
+    font-family: "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", "SimSun", serif;
+    font-size: clamp(15px, 3.6vmin, 25px);
+    letter-spacing: 4px;
+    font-weight: 600;
+  }
+  .lbl   { font-weight: 600; color: #1d1d24; }
+  .num   { font-weight: 700; color: #1d1d24; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .num.hl {
+    background: linear-gradient(180deg, #ffe27a, #ffcf1f) !important;
+    color: #3a2a00 !important;
+    box-shadow: 0 0 0 2px rgba(255,207,31,.55);
+  }
+  .yao   { background: #f1f0ea; }
+  /* 卦内相邻爻之间的分隔线与爻底纹同色（用上方2px阴影填充间隙，不改布局） */
+  .yao.yj { border-radius: 0; box-shadow: 0 -2px 0 0 #f1f0ea; }
+  .yaoimg {
+    width: 94%; height: auto; max-height: 96%; display: block; margin: 0 auto;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.18));
+  }
+  .trigram { font-weight: 700; color: #1d1d24; font-size: clamp(11px, 2.4vmin, 16px); letter-spacing: .5px; }
+  .shiyi {
+    font-size: clamp(9px, 2vmin, 13px); line-height: 1.35;
+    color: #2a2a2a; white-space: pre-line; text-align: center; word-break: keep-all;
+  }
+  input[type=number] {
+    width: 85%; height: 70%; font-size: clamp(12px, 3vmin, 20px);
+    text-align: center; border: 1px solid #b9bdc4; border-radius: 7px;
+    background: #fff; color: #1d1d24;
+  }
+  input[type=number]:focus {
+    outline: none; border-color: #c9a45c;
+    box-shadow: 0 0 0 2px rgba(201,164,92,.28);
+  }
+  button {
+    width: 92%; height: 46px; border: none; border-radius: 9px;
+    font-weight: 700; font-family: inherit; cursor: pointer;
+    font-size: clamp(12px, 3vmin, 20px);
+    transition: transform .08s ease, filter .15s ease;
+  }
+  .btn-reset {
+    background: linear-gradient(180deg, #ffb74d, #f08c00);
+    color: #2a1500;
+    box-shadow: 0 4px 10px rgba(240,140,0,.4);
+  }
+  .btn-go {
+    background: linear-gradient(180deg, #3aa85a, #1c6e2f);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(28,110,47,.4);
+  }
+  button:active { transform: translateY(1px); filter: brightness(.97); }
+  button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="grid">
+    <!-- 第1行 -->
+    <div class="cell black title" style="grid-column:1/4;grid-row:1">梅花易数</div>
+    <div class="cell black" style="grid-column:4/6;grid-row:1;font-weight:normal;font-size:clamp(9px,1.8vmin,12px)">编制：七哥</div>
+    <div class="cell black" style="grid-column:6;grid-row:1">本卦</div>
+    <div class="cell black" style="grid-column:7;grid-row:1">互卦</div>
+    <div class="cell black" style="grid-column:8;grid-row:1">变卦</div>
+
+    <!-- 第2行 -->
+    <div class="cell lbl" style="grid-column:1/4;grid-row:2">单数/双数 + 时辰</div>
+    <div class="cell gray" id="上卦标签" style="grid-column:4;grid-row:2/6">上卦</div>
+    <div class="cell" style="grid-column:5;grid-row:2"></div>
+    <div class="cell trigram" id="本上文本" style="grid-column:6;grid-row:2"></div>
+    <div class="cell trigram" id="互上文本" style="grid-column:7;grid-row:2"></div>
+    <div class="cell trigram" id="变上文本" style="grid-column:8;grid-row:2"></div>
+
+    <!-- 第3行 -->
+    <div class="cell lbl" style="grid-column:1;grid-row:3">数字1</div>
+    <div class="cell" style="grid-column:2;grid-row:3"><input id="输入1" type="number" min="0" value="0"></div>
+    <div class="cell" id="标签1" style="grid-column:3;grid-row:3">0</div>
+    <div class="cell num" id="num3" style="grid-column:5;grid-row:3">6</div>
+    <div class="cell yao" style="grid-column:6;grid-row:3"><img id="本img1" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao" style="grid-column:7;grid-row:3"><img id="互img1" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao" style="grid-column:8;grid-row:3"><img id="变img1" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+
+    <!-- 第4行 -->
+    <div class="cell lbl" style="grid-column:1;grid-row:4">数字2</div>
+    <div class="cell" style="grid-column:2;grid-row:4"><input id="输入2" type="number" min="0" value="0"></div>
+    <div class="cell" id="标签2" style="grid-column:3;grid-row:4">0</div>
+    <div class="cell num" id="num4" style="grid-column:5;grid-row:4">5</div>
+    <div class="cell yao yj" style="grid-column:6;grid-row:4"><img id="本img2" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:7;grid-row:4"><img id="互img2" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:8;grid-row:4"><img id="变img2" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+
+    <!-- 第5行 -->
+    <div class="cell" id="时间标签" style="grid-column:1;grid-row:5"></div>
+    <div class="cell" id="时辰标签" style="grid-column:2;grid-row:5"></div>
+    <div class="cell" id="时辰数字标签" style="grid-column:3;grid-row:5"></div>
+    <div class="cell num" id="num5" style="grid-column:5;grid-row:5">4</div>
+    <div class="cell yao yj" style="grid-column:6;grid-row:5"><img id="本img3" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:7;grid-row:5"><img id="互img3" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:8;grid-row:5"><img id="变img3" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+
+    <!-- 第6行 -->
+    <div class="cell gray" id="下卦标签" style="grid-column:4;grid-row:6/10">下卦</div>
+    <div class="cell" style="grid-column:1;grid-row:6"></div>
+    <div class="cell" style="grid-column:2;grid-row:6"></div>
+    <div class="cell" style="grid-column:3;grid-row:6"></div>
+    <div class="cell num" id="num6" style="grid-column:5;grid-row:6">3</div>
+    <div class="cell yao" style="grid-column:6;grid-row:6"><img id="本img4" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao" style="grid-column:7;grid-row:6"><img id="互img4" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao" style="grid-column:8;grid-row:6"><img id="变img4" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+
+    <!-- 第7行 -->
+    <div class="cell num" id="num7" style="grid-column:5;grid-row:7">2</div>
+    <div class="cell" style="grid-column:1;grid-row:7"></div>
+    <div class="cell" style="grid-column:2;grid-row:7"></div>
+    <div class="cell" style="grid-column:3;grid-row:7"></div>
+    <div class="cell yao yj" style="grid-column:6;grid-row:7"><img id="本img5" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:7;grid-row:7"><img id="互img5" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:8;grid-row:7"><img id="变img5" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+
+    <!-- 第8行 -->
+    <div class="cell lbl" style="grid-column:1/3;grid-row:8">体用</div>
+    <div class="cell" id="体用标签" style="grid-column:3;grid-row:8">0</div>
+    <div class="cell num" id="num8" style="grid-column:5;grid-row:8">1</div>
+    <div class="cell yao yj" style="grid-column:6;grid-row:8"><img id="本img6" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:7;grid-row:8"><img id="互img6" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+    <div class="cell yao yj" style="grid-column:8;grid-row:8"><img id="变img6" class="yaoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII="></div>
+
+    <!-- 第9行 -->
+    <div class="cell lbl" style="grid-column:1/3;grid-row:9">动爻</div>
+    <div class="cell" id="动爻标签" style="grid-column:3;grid-row:9">0</div>
+    <div class="cell" style="grid-column:5;grid-row:9"></div>
+    <div class="cell trigram" id="本下文本" style="grid-column:6;grid-row:9"></div>
+    <div class="cell trigram" id="互下文本" style="grid-column:7;grid-row:9"></div>
+    <div class="cell trigram" id="变下文本" style="grid-column:8;grid-row:9"></div>
+
+    <!-- 第10行 -->
+    <div class="cell" style="grid-column:1;grid-row:10"><button id="复位按钮" class="btn-reset" onclick="复位()">复位</button></div>
+    <div class="cell" style="grid-column:2;grid-row:10"></div>
+    <div class="cell" style="grid-column:3;grid-row:10"><button id="起卦按钮" class="btn-go" onclick="起卦()">起卦</button></div>
+    <div class="cell lbl gray" style="grid-column:4;grid-row:10">释义</div>
+    <div class="cell" style="grid-column:5;grid-row:10"></div>
+    <div class="cell shiyi" id="本卦释义" style="grid-column:6;grid-row:10"></div>
+    <div class="cell shiyi" id="互卦释义" style="grid-column:7;grid-row:10"></div>
+    <div class="cell shiyi" id="变卦释义" style="grid-column:8;grid-row:10"></div>
+  </div>
+</div>
+
+<script>
+const IMG0 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAFKSURBVHhe7dWxEQAhDAQx/P33zCe0sAGDlNgN3OwsuNPe+3xvmLFWbvWdCwANpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAS2kAaCkNAC2lAaClNAC0lAaAltIA0FIaAFpKA0BLaQBoKQ0ALaUBoKU0ALSUBoCW0gDQUhoAWkoDQEtpAGgpDQAtpQGgpTQAtJQGgJbSANBSGgBaSgNAaa0f5IMDoPNDnOQAAAAASUVORK5CYII=';
+const IMG1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiMAAABQCAIAAABEYeKgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAAE2SURBVHhe7dUxDQAwDMCwAelZ/szKYSjyWTIHv5sFgI5pAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpAGiZBoCWaQBomQaAlmkAaJkGgJZpACjNfjI8B/hpdyYJAAAAAElFTkSuQmCC';
+
+// ===== 全局变量 =====
+let 本卦列表 = [];
+let 互卦列表 = [];
+let 变卦列表 = [];
+let 动爻标签行号 = 0;
+let 动爻标签本卦列表序号 = 0;
+let 本卦体卦五行 = '', 本卦用卦五行 = '';
+let 互卦体卦五行 = '', 互卦用卦五行 = '';
+let 变卦体卦五行 = '', 变卦用卦五行 = '';
+let hasDivined = false;
+let timeFrozen = false;
+
+// ===== 八卦对应数字函数：X(1-8) -> [b1,b2,b3] =====
+const 数字转卦 = {
+  1:[1,1,1], 2:[0,1,1], 3:[1,0,1], 4:[0,0,1],
+  5:[1,1,0], 6:[0,1,0], 7:[1,0,0], 8:[0,0,0]
+};
+function 八卦对应数字(x){ return 数字转卦[x] || [0,0,0]; }
+
+// ===== 八卦函数：位 -> {name, element} =====
+const 位转卦 = {
+  '1,1,1':['乾天','金'], '0,1,1':['兑泽','金'], '1,0,1':['离火','火'],
+  '0,0,1':['震雷','木'], '1,1,0':['巽风','木'], '0,1,0':['坎水','水'],
+  '1,0,0':['艮山','土'], '0,0,0':['坤地','土']
+};
+function 八卦(b1,b2,b3){ const r = 位转卦[b1+','+b2+','+b3]; return { name: r[0], element: r[1] }; }
+
+// ===== 时辰换算 =====
+const 时辰表 = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+function get时辰(h){
+  if (h === 23 || h === 0) return { name:'子', num:1 };
+  const num = Math.floor((h + 1) / 2) + 1;
+  return { name: 时辰表[num - 1], num: num };
+}
+
+// ===== 五行生克 =====
+const 生 = { '金':'水', '水':'木', '木':'火', '火':'土', '土':'金' };
+const 克 = { '金':'木', '木':'土', '土':'水', '水':'火', '火':'金' };
+function 释义(体, 用){
+  if (体 === '' || 用 === '') return '';
+  if (体 === 用) return '次吉\n60-80%\n事易成';
+  if (生[用] === 体) return '大吉\n80-100%\n事必成';   // 用生体
+  if (克[体] === 用) return '中吉\n40-60%\n事可成';     // 体克用
+  if (生[体] === 用) return '小凶\n20-40%\n事难成';     // 体生用
+  if (克[用] === 体) return '大凶\n0-20%\n事不成';       // 用克体
+  return '';
+}
+
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+function $(id){ return document.getElementById(id); }
+
+// ===== 实时更新（时钟/标签/动爻高亮） =====
+function updateLive(){
+  if (!timeFrozen){
+    const d = new Date();
+    $('时间标签').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    const sc = get时辰(d.getHours());
+    $('时辰标签').textContent = sc.name + '时';
+    $('时辰数字标签').textContent = sc.num;
+  }
+  const v1 = parseInt($('输入1').value, 10) || 0;
+  const v2 = parseInt($('输入2').value, 10) || 0;
+  const l1 = ((v1 % 8) + 8) % 8;
+  const l2 = ((v2 % 8) + 8) % 8;
+  $('标签1').textContent = l1;
+  $('标签2').textContent = l2;
+  const sd = parseInt($('时辰数字标签').textContent, 10) || 0;
+  const 体用 = l1 + l2 + sd;
+  $('体用标签').textContent = 体用;
+  let 动爻 = 体用 % 6; if (动爻 === 0) 动爻 = 6;
+  $('动爻标签').textContent = 动爻;
+  // 序号 = 7 - 动爻 ； 行号 = 序号 + 2
+  动爻标签本卦列表序号 = 7 - 动爻;
+  动爻标签行号 = 动爻标签本卦列表序号 + 2;
+  // 第5列动爻高亮
+  for (let r = 3; r <= 8; r++){
+    const cell = $('num' + r);
+    const val = parseInt(cell.textContent, 10) || 0;
+    if (val === 动爻) cell.classList.add('hl'); else cell.classList.remove('hl');
+  }
+}
+
+// ===== 卦象显示函数 =====
+function 卦象显示(){
+  const map = { '本': 本卦列表, '互': 互卦列表, '变': 变卦列表 };
+  for (const k in map){
+    const list = map[k];
+    for (let i = 0; i < 6; i++){
+      const c = $(k + 'img' + (i + 1));
+      if (c) c.src = (list[i] === 1) ? IMG1 : IMG0;
+    }
+  }
+}
+
+// ===== 起卦 =====
+function 起卦(){
+  timeFrozen = true;
+  const l1 = parseInt($('标签1').textContent, 10) || 0;
+  const l2 = parseInt($('标签2').textContent, 10) || 0;
+  const sd = parseInt($('时辰数字标签').textContent, 10) || 0;
+  const 体用 = l1 + l2 + sd;
+  let 动爻 = 体用 % 6; if (动爻 === 0) 动爻 = 6;
+  const 序号 = 7 - 动爻;
+  动爻标签本卦列表序号 = 序号;
+  动爻标签行号 = 序号 + 2;
+  // 12) 修正原说明错误：序号≥4 且≤6 → 上卦为体卦；否则（1~3）→ 上卦为用卦
+  const 上卦是体 = (序号 >= 4 && 序号 <= 6);
+
+  if (l1 === 0 && l2 === 0){ alert('请至少输入一个数字！'); timeFrozen = false; return; }
+
+  // 上卦/下卦 标签（按第12条规则，提前设定，供下方分支判断）
+  $('上卦标签').textContent = 上卦是体 ? '体卦' : '用卦';
+  $('下卦标签').textContent = 上卦是体 ? '用卦' : '体卦';
+
+  // 本卦列表
+  本卦列表 = [];
+  if (l1 !== 0){
+    const b = 八卦对应数字(l1);
+    本卦列表[0] = b[0]; 本卦列表[1] = b[1]; 本卦列表[2] = b[2];
+    const g = 八卦(b[0], b[1], b[2]);
+    $('本上文本').textContent = g.name + '·' + g.element;
+    if (上卦是体) 本卦体卦五行 = g.element; else 本卦用卦五行 = g.element;
+  } else if (l2 !== 0){
+    const b = 八卦对应数字(l2);
+    本卦列表[0] = b[0]; 本卦列表[1] = b[1]; 本卦列表[2] = b[2];
+    const g = 八卦(b[0], b[1], b[2]);
+    $('本上文本').textContent = g.name + '·' + g.element;
+    if (上卦是体) 本卦体卦五行 = g.element; else 本卦用卦五行 = g.element;
+  }
+  // 4) 数字2标签 ≠ 0：下卦由 数字2 决定
+  if (l2 !== 0){
+    const b = 八卦对应数字(l2);
+    本卦列表[3] = b[0]; 本卦列表[4] = b[1]; 本卦列表[5] = b[2];
+    const g = 八卦(b[0], b[1], b[2]);
+    $('本下文本').textContent = g.name + '·' + g.element;
+    if (上卦是体) 本卦用卦五行 = g.element; else 本卦体卦五行 = g.element;
+  }
+  // 5) 数字1标签 ≠ 0 且 数字2标签 = 0：下卦由"时辰数字取8的余数"推算
+  else if (l1 !== 0){
+    const X = ((sd % 8) + 8) % 8;
+    const Y = 八卦对应数字(X);
+    本卦列表[3] = Y[0]; 本卦列表[4] = Y[1]; 本卦列表[5] = Y[2];   // 第4、5、6项
+    const Yg = 八卦(Y[0], Y[1], Y[2]);
+    $('本下文本').textContent = Yg.name + '·' + Yg.element;        // 第9行第6列 = 卦名·五行（与7/8列一致）
+    const Y2 = Yg.element;
+    if ($('下卦标签').textContent === '体卦') 本卦体卦五行 = Y2;
+    else if ($('下卦标签').textContent === '用卦') 本卦用卦五行 = Y2;
+  }
+  for (let i = 0; i < 6; i++) if (本卦列表[i] === undefined) 本卦列表[i] = 0;
+
+  // 互卦列表
+  互卦列表 = [
+    本卦列表[1], 本卦列表[2], 本卦列表[3],
+    本卦列表[2], 本卦列表[3], 本卦列表[4]
+  ];
+  // 变卦列表
+  变卦列表 = 本卦列表.slice();
+  const flipIdx = 序号 - 1;
+  if (flipIdx >= 0 && flipIdx < 6){
+    变卦列表[flipIdx] = (变卦列表[flipIdx] === 1) ? 0 : 1;
+  }
+
+  // 互卦 / 变卦 文字
+  const ug = 八卦(互卦列表[0], 互卦列表[1], 互卦列表[2]);
+  const dg = 八卦(互卦列表[3], 互卦列表[4], 互卦列表[5]);
+  $('互上文本').textContent = ug.name + '·' + ug.element;
+  $('互下文本').textContent = dg.name + '·' + dg.element;
+  if (上卦是体){ 互卦体卦五行 = ug.element; } else { 互卦用卦五行 = ug.element; }
+  if (上卦是体){ 互卦用卦五行 = dg.element; } else { 互卦体卦五行 = dg.element; }
+
+  const vug = 八卦(变卦列表[0], 变卦列表[1], 变卦列表[2]);
+  const vdg = 八卦(变卦列表[3], 变卦列表[4], 变卦列表[5]);
+  $('变上文本').textContent = vug.name + '·' + vug.element;
+  $('变下文本').textContent = vdg.name + '·' + vdg.element;
+  if (上卦是体){ 变卦体卦五行 = vug.element; } else { 变卦用卦五行 = vug.element; }
+  if (上卦是体){ 变卦用卦五行 = vdg.element; } else { 变卦体卦五行 = vdg.element; }
+
+  // 卦象 + 释义
+  卦象显示();
+  生成释义('本卦释义', 本卦体卦五行, 本卦用卦五行);
+  生成释义('互卦释义', 互卦体卦五行, 互卦用卦五行);
+  生成释义('变卦释义', 变卦体卦五行, 变卦用卦五行);
+
+  hasDivined = true;
+  $('起卦按钮').disabled = true;
+  $('输入1').disabled = true;
+  $('输入2').disabled = true;
+}
+
+function 生成释义(id, 体, 用){ $(id).textContent = 释义(体, 用); }
+
+// ===== 复位 =====
+function 复位(){
+  timeFrozen = false;
+  hasDivined = false;
+  $('输入1').value = 0;
+  $('输入2').value = 0;
+  $('输入1').disabled = false;
+  $('输入2').disabled = false;
+  本卦列表 = []; 互卦列表 = []; 变卦列表 = [];
+  动爻标签行号 = 0; 动爻标签本卦列表序号 = 0;
+  本卦体卦五行 = ''; 本卦用卦五行 = '';
+  互卦体卦五行 = ''; 互卦用卦五行 = '';
+  变卦体卦五行 = ''; 变卦用卦五行 = '';
+  $('上卦标签').textContent = '上卦';
+  $('下卦标签').textContent = '下卦';
+  ['本上文本','本下文本','互上文本','互下文本','变上文本','变下文本'].forEach(function(id){ $(id).textContent = ''; });
+  ['本卦释义','互卦释义','变卦释义'].forEach(function(id){ $(id).textContent = ''; });
+  ['本','互','变'].forEach(function(k){
+    for (let i = 1; i <= 6; i++){ const c = $(k + 'img' + i); if (c) c.src = IMG0; }
+  });
+  $('起卦按钮').disabled = false;
+  updateLive();
+}
+
+// ===== 初始化 =====
+$('输入1').addEventListener('input', updateLive);
+$('输入2').addEventListener('input', updateLive);
+复位();
+setInterval(updateLive, 1000);
+</script>
+</body>
+</html>

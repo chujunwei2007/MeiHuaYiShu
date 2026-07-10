@@ -1,0 +1,25 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+app/build/
+dist/
+local.properties
+
+# Gradle wrapper jar 由 CI 自动生成，无需提交
+gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+
+# 备份与临时文件
+*.bak
+_extracted.txt
+~$*
+
+# 内部记忆/工作目录（不推送）
+.workbuddy/
+
+# 原始大素材（如不想上传可保留此忽略；index.html 已内联图片，APK 不依赖它们）
+# 0.png
+# 1.png
