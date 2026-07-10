@@ -14,10 +14,10 @@
   }
   #app { height: 100%; width: 100%; padding: 6px; }
   #grid {
-    --rh: 34px;
+    --rh: 20px;
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: auto repeat(8, minmax(calc(var(--rh) * 1.5), auto)) 1fr;
+    grid-template-rows: repeat(9, minmax(calc(var(--rh) * 1.2), auto)) 1fr;
     gap: 2px;
     height: 100%;
     background: #2b2b34;
@@ -66,7 +66,7 @@
   /* 卦内相邻爻之间的分隔线与爻底纹同色（用上方2px阴影填充间隙，不改布局） */
   .yao.yj { border-radius: 0; box-shadow: 0 -2px 0 0 #f1f0ea; }
   .yaoimg {
-    width: 94%; height: auto; max-height: 96%; display: block; margin: 0 auto;
+    width: 94%; height: auto; max-height: calc(var(--rh) * 1.2); display: block; margin: 0 auto;
     filter: drop-shadow(0 1px 1px rgba(0,0,0,.18));
   }
   .trigram { font-weight: 700; color: #1d1d24; font-size: clamp(11px, 2.4vmin, 16px); letter-spacing: .5px; }
