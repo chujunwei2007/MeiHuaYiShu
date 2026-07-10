@@ -14,9 +14,10 @@
   }
   #app { height: 100%; width: 100%; padding: 6px; }
   #grid {
+    --rh: 34px;
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: repeat(9, auto) 1fr;
+    grid-template-rows: auto repeat(8, minmax(calc(var(--rh) * 1.5), auto)) 1fr;
     gap: 2px;
     height: 100%;
     background: #2b2b34;
@@ -54,7 +55,7 @@
     letter-spacing: 4px;
     font-weight: 600;
   }
-  .lbl   { font-weight: 600; color: #1d1d24; }
+  .lbl   { font-weight: 600; color: #000; }
   .num   { font-weight: 700; color: #1d1d24; border-radius: 6px; font-variant-numeric: tabular-nums; }
   .num.hl {
     background: linear-gradient(180deg, #ffe27a, #ffcf1f) !important;
@@ -74,7 +75,7 @@
     color: #2a2a2a; white-space: pre-line; text-align: center; word-break: keep-all;
   }
   input[type=number] {
-    width: 85%; height: 70%; font-size: clamp(12px, 3vmin, 20px);
+    width: 85%; height: 30px; font-size: clamp(12px, 2.6vmin, 16px);
     text-align: center; border: 1px solid #b9bdc4; border-radius: 7px;
     background: #fff; color: #1d1d24;
   }
@@ -248,6 +249,13 @@ function 释义(体, 用){
 
 function pad(n){ return n < 10 ? '0' + n : '' + n; }
 function $(id){ return document.getElementById(id); }
+// 数字标签：输入为8的倍数 -> 8；否则取除以8的余数；默认(0) -> 0
+function 标签值(n){
+  n = parseInt(n, 10);
+  if (isNaN(n) || n === 0) return 0;
+  const r = ((n % 8) + 8) % 8;
+  return r === 0 ? 8 : r;
+}
 
 // ===== 实时更新（时钟/标签/动爻高亮） =====
 function updateLive(){
@@ -260,8 +268,8 @@ function updateLive(){
   }
   const v1 = parseInt($('输入1').value, 10) || 0;
   const v2 = parseInt($('输入2').value, 10) || 0;
-  const l1 = ((v1 % 8) + 8) % 8;
-  const l2 = ((v2 % 8) + 8) % 8;
+  const l1 = 标签值(v1);
+  const l2 = 标签值(v2);
   $('标签1').textContent = l1;
   $('标签2').textContent = l2;
   const sd = parseInt($('时辰数字标签').textContent, 10) || 0;
